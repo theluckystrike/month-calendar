@@ -1,6 +1,6 @@
 {
 	"name": "month-calendar",
-	"version": "1.0.2",
+	"version": "1.0.3",
 	"private": true,
 	"description": "Shows your daily notes on a month calendar with dots for words, week numbers and a tap to open or create a note.",
 	"main": "main.js",
