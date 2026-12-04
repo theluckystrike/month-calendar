@@ -1,7 +1,7 @@
 {
 	"id": "month-calendar",
 	"name": "Month Calendar",
-	"version": "1.0.5",
+	"version": "1.0.6",
 	"minAppVersion": "1.13.4",
 	"description": "Shows your daily notes on a month calendar with dots for words, week numbers and a tap to open or create a note.",
 	"author": "Michael Lip",
