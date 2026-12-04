@@ -101,7 +101,7 @@ const FIRST_WEEKS: Record<FirstWeekSetting, string> = {
 
 /** Fills gaps and drops bad values from saved data, so old or hand-edited data.json never breaks the plugin. */
 export function normalizeSettings(saved: Partial<MonthCalendarSettings> | null | undefined): MonthCalendarSettings {
-	const s = (saved ?? {}) as Record<string, unknown>;
+	const s = (saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}) as Record<string, unknown>;
 	const out = { ...DEFAULT_SETTINGS } as Record<string, unknown>;
 	for (const [key, def] of Object.entries(DEFAULT_SETTINGS)) {
 		if (typeof s[key] === typeof def) out[key] = s[key];

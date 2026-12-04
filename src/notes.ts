@@ -33,7 +33,8 @@ export function dailyFromCore(raw: unknown): PeriodConfig {
 
 /** A folder without "/" at the start or the end. '' and "/" are the vault root. */
 export function cleanFolder(folder: string): string {
-	const f = folder.trim().replace(/^\/+|\/+$/g, '');
+	if (typeof folder !== 'string') return '';
+	const f = folder.trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
 	return f ? normalizePath(f) : '';
 }
 
@@ -109,11 +110,13 @@ function strictDay(text: string, format: string): IsoDate | null {
  * the file name starts with a date in the format, for example "20241105 Title" for YYYYMMDD.
  */
 export function dayOfNote(path: string, cfg: PeriodConfig, prefix: boolean): IsoDate | null {
-	if (!path.toLowerCase().endsWith('.md') || !/\d/.test(path)) return null;
-	const folder = cleanFolder(cfg.folder);
-	if (folder && !path.startsWith(`${folder}/`)) return null;
-	const rel = (folder ? path.slice(folder.length + 1) : path).slice(0, -3);
-	const format = cfg.format || DEFAULT_FORMATS.day;
+	if (typeof path !== 'string') return null;
+	const normPath = path.replace(/\\/g, '/').replace(/^\/+/, '');
+	if (!normPath.toLowerCase().endsWith('.md') || !/\d/.test(normPath)) return null;
+	const folder = cleanFolder(cfg?.folder ?? '');
+	if (folder && !normPath.startsWith(`${folder}/`)) return null;
+	const rel = (folder ? normPath.slice(folder.length + 1) : normPath).slice(0, -3);
+	const format = cfg?.format || DEFAULT_FORMATS.day;
 	// Fast path for the vault root: a note at another folder depth than the format can not be in place.
 	if (!folder && rel.split('/').length !== format.split('/').length) return null;
 	const base = rel.slice(rel.lastIndexOf('/') + 1);
@@ -140,6 +143,7 @@ export function dayOfNote(path: string, cfg: PeriodConfig, prefix: boolean): Iso
  * {{time:FORMAT}}. date is the day of the note; now gives the time.
  */
 export function fillTemplate(text: string, title: string, iso: IsoDate, now: Date, dateFormat: string): string {
+	if (typeof text !== 'string') return '';
 	const day = moment(iso, 'YYYY-MM-DD', true);
 	const time = moment(now);
 	return text.replace(/{{\s*(title|date|time)\s*(?::([^}]*?))?\s*}}/gi, (_all, key: string, fmt: string | undefined) => {
@@ -152,7 +156,8 @@ export function fillTemplate(text: string, title: string, iso: IsoDate, now: Dat
 
 /** A template path from settings gets ".md" when it has no extension. */
 export function templatePath(template: string): string {
-	const t = template.trim().replace(/^\/+/, '');
+	if (typeof template !== 'string') return '';
+	const t = template.trim().replace(/\\/g, '/').replace(/^\/+/, '');
 	if (!t) return '';
 	return normalizePath(/\.[a-z0-9]+$/i.test(t) ? t : `${t}.md`);
 }
@@ -172,7 +177,9 @@ export function numberFromProperty(value: unknown): number | null {
 	if (typeof v === 'boolean') return v ? 1 : 0;
 	if (typeof v !== 'string') return null;
 	const m = /^\s*(-?\d+(?:\.\d+)?)/.exec(v);
-	return m ? Number(m[1]) : null;
+	if (!m) return null;
+	const n = Number(m[1]);
+	return Number.isFinite(n) ? n : null;
 }
 
 export const TAG_COLORS = ['red', 'orange', 'yellow', 'green', 'cyan', 'blue', 'purple', 'pink'] as const;
@@ -183,8 +190,9 @@ export type TagColor = (typeof TAG_COLORS)[number];
  * also takes "work/meeting". Lines with an unknown colour are skipped.
  */
 export function parseTagColors(text: string): { tag: string; color: TagColor }[] {
+	if (typeof text !== 'string') return [];
 	const out: { tag: string; color: TagColor }[] = [];
-	for (const line of text.split('\n')) {
+	for (const line of text.replace(/^\uFEFF/, '').split(/\r\n?|\n/)) {
 		const m = /^\s*#?([^\s#=:]+)\s*[=:]?\s*([a-z]+)\s*$/i.exec(line);
 		if (!m) continue;
 		const color = (m[2] as string).toLowerCase() as TagColor;
@@ -195,7 +203,8 @@ export function parseTagColors(text: string): { tag: string; color: TagColor }[]
 
 /** Pro: the colour of the first rule that matches one of the tags, or null. */
 export function colorForTags(tags: string[], rules: { tag: string; color: TagColor }[]): TagColor | null {
-	const clean = tags.map((t) => t.replace(/^#/, '').toLowerCase());
+	if (!Array.isArray(tags) || !Array.isArray(rules)) return null;
+	const clean = tags.filter((t): t is string => typeof t === 'string').map((t) => t.replace(/^#/, '').toLowerCase());
 	for (const r of rules) if (clean.some((t) => t === r.tag || t.startsWith(`${r.tag}/`))) return r.color;
 	return null;
 }

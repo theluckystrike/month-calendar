@@ -33,6 +33,7 @@ export function fromDayNumber(n: number): IsoDate {
 
 /** Parts of "YYYY-MM-DD", or null for a text that is not a real day (2026-02-30 is not). */
 export function parseIso(iso: string): { y: number; m: number; d: number } | null {
+	if (typeof iso !== 'string') return null;
 	const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
 	if (!m) return null;
 	const y = Number(m[1]);
@@ -92,7 +93,9 @@ export function weekOfYear(iso: IsoDate, rule: WeekRule): { week: number; year: 
 
 /** Quarter 1 to 4 of a month 1 to 12. */
 export function quarterOf(m: number): number {
-	return Math.floor((m - 1) / 3) + 1;
+	if (!Number.isFinite(m)) return 1;
+	const clamped = Math.min(12, Math.max(1, Math.trunc(m)));
+	return Math.floor((clamped - 1) / 3) + 1;
 }
 
 export interface GridWeek {
@@ -125,7 +128,8 @@ export function localIso(t: Date): IsoDate {
 
 /** Weekday indexes in display order, for the header row. */
 export function weekdayOrder(weekStart: number): number[] {
-	return Array.from({ length: 7 }, (_, i) => (weekStart + i) % 7);
+	const start = Number.isFinite(weekStart) ? ((Math.trunc(weekStart) % 7) + 7) % 7 : 0;
+	return Array.from({ length: 7 }, (_, i) => (start + i) % 7);
 }
 
 /**
@@ -140,6 +144,7 @@ export function ruleFromLocale(dow: number, doy: number): WeekRule {
 
 /** Heat levels 0 to 4 for numbers: 0 for no value, 1 to 4 by the place between the lowest and the highest value. */
 export function heatLevels(values: (number | null)[]): number[] {
+	if (!Array.isArray(values)) return [];
 	const nums = values.filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
 	if (!nums.length) return values.map(() => 0);
 	const lo = Math.min(...nums);
@@ -159,7 +164,9 @@ export function dotCount(words: number): number {
 
 /** Word count of note text without frontmatter. */
 export function countWords(text: string): number {
-	const body = text.replace(/^---\r?\n[\s\S]*?\r?\n---(\r?\n|$)/, '');
+	if (typeof text !== 'string' || !text) return 0;
+	const clean = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+	const body = clean.replace(/^---\n[\s\S]*?\n---(?:\n|$)/, '');
 	// CJK text has no spaces: count each character as one word.
 	const CJK = /[぀-ヿ㐀-鿿가-힯]/gu;
 	const cjk = body.match(CJK)?.length ?? 0;

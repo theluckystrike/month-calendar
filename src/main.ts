@@ -89,6 +89,8 @@ export default class MonthCalendarPlugin extends Plugin {
 	onunload(): void {
 		// Obsidian closes the views of this type, and each view removes its own events and timers in onClose.
 		resetPro();
+		this.pro = null;
+		this.settingTab = null;
 	}
 
 	views(): MonthCalendarView[] {
@@ -121,7 +123,7 @@ export default class MonthCalendarPlugin extends Plugin {
 		let raw: unknown = null;
 		try {
 			const path = normalizePath(`${this.app.vault.configDir}/daily-notes.json`);
-			if (await this.app.vault.adapter.exists(path)) raw = JSON.parse(await this.app.vault.adapter.read(path));
+			if (await this.app.vault.adapter.exists(path)) raw = JSON.parse((await this.app.vault.adapter.read(path)).replace(/^\uFEFF/, ''));
 		} catch {
 			// A broken file gives the core defaults, like core Daily notes does.
 			raw = null;
